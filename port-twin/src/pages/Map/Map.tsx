@@ -1,13 +1,27 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { divIcon } from 'leaflet';
 import type { LatLngBoundsExpression, LatLngTuple } from 'leaflet';
-import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  Tooltip,
+  useMap,
+} from 'react-leaflet';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { BerthOperationalStatusEnum } from '../../api/models';
-import type { Berth } from '../../api/models';
+import type { Berth, VesselPosition, VesselResponse } from '../../api/models';
+import ProvenanceBadge from '../../components/Common/ProvenanceBadge/ProvenanceBadge';
 import ServerErrors from '../../components/errors/ServerErrors';
 import { useGetAllBerths } from '../../hooks/berths/useGetAllBerths';
+import { useGetAllVesselPositions } from '../../hooks/vessels/useGetAllVesselPositions';
+import { useGetAllVessels } from '../../hooks/vessels/useGetAllVessels';
 import { parseApiError } from '../../utils/apiError';
+import { getDataProvenance } from '../../utils/dataProvenance';
+import { formatVesselType } from '../../utils/formatVesselType';
 import { routes } from '../../utils/routes';
 import './Map.scss';
 import 'leaflet/dist/leaflet.css';
@@ -16,6 +30,21 @@ const KILINDINI_CENTER: LatLngTuple = [-4.056, 39.638];
 const DEFAULT_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const DEFAULT_TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const DEFAULT_POSITION_STALE_AFTER_MINUTES = 30;
+
+const getPositionStaleAfterMs = () => {
+  const configuredMinutes = import.meta.env.VITE_VESSEL_POSITION_STALE_AFTER_MINUTES?.trim();
+  if (!configuredMinutes) return DEFAULT_POSITION_STALE_AFTER_MINUTES * 60_000;
+
+  const minutes = Number(configuredMinutes);
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    throw new Error('VITE_VESSEL_POSITION_STALE_AFTER_MINUTES must be a positive number.');
+  }
+
+  return minutes * 60_000;
+};
+
+const POSITION_STALE_AFTER_MS = getPositionStaleAfterMs();
 
 const getTileConfiguration = () => {
   const tileUrl = import.meta.env.VITE_MAP_TILE_URL?.trim();
@@ -36,11 +65,12 @@ const tileConfiguration = getTileConfiguration();
 const mapLayers = [
   { key: 'basemap', label: 'Basemap' },
   { key: 'berths', label: 'Berths' },
+  { key: 'vessels', label: 'Vessels' },
 ] as const;
 
 type MapLayerKey = (typeof mapLayers)[number]['key'];
 
-const defaultLayers = new Set<MapLayerKey>(['basemap', 'berths']);
+const defaultLayers = new Set<MapLayerKey>(['basemap', 'berths', 'vessels']);
 
 const statusColors: Record<Berth['status'], string> = {
   [BerthOperationalStatusEnum.active]: '#00d2c8',
@@ -60,6 +90,164 @@ const isLocatedBerth = (berth: Berth): berth is Berth & { latitude: number; long
   Number.isFinite(berth.longitude) &&
   berth.longitude >= -180 &&
   berth.longitude <= 180;
+
+const isLocatedVesselPosition = (
+  position: VesselPosition,
+): position is VesselPosition & { latitude: number; longitude: number } =>
+  Number.isFinite(position.latitude) &&
+  position.latitude >= -90 &&
+  position.latitude <= 90 &&
+  Number.isFinite(position.longitude) &&
+  position.longitude >= -180 &&
+  position.longitude <= 180;
+
+const getLatestPositions = (positions: VesselPosition[]) => {
+  const latestByVessel = new Map<string, VesselPosition>();
+
+  for (const position of positions) {
+    const latest = latestByVessel.get(position.vessel);
+    if (!latest) {
+      latestByVessel.set(position.vessel, position);
+      continue;
+    }
+
+    const currentTime = Date.parse(position.recorded_at);
+    const latestTime = Date.parse(latest.recorded_at);
+    if (
+      Number.isFinite(currentTime) &&
+      (!Number.isFinite(latestTime) || currentTime > latestTime)
+    ) {
+      latestByVessel.set(position.vessel, position);
+    }
+  }
+
+  return [...latestByVessel.values()];
+};
+
+const parseOptionalNumber = (value: string | null) => {
+  if (value === null || value.trim() === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const formatPositionSpeed = (speed: string | null) => {
+  const parsedSpeed = parseOptionalNumber(speed);
+  return parsedSpeed === null ? 'Speed unavailable' : `${parsedSpeed.toFixed(1)} kn`;
+};
+
+const formatPositionCourse = (course: string | null) => {
+  const parsedCourse = parseOptionalNumber(course);
+  return parsedCourse === null ? 'Course unavailable' : `${parsedCourse.toFixed(1)}°`;
+};
+
+const formatPositionTime = (recordedAt: string) => {
+  const timestamp = Date.parse(recordedAt);
+  if (!Number.isFinite(timestamp)) return 'Update time unavailable';
+
+  return `${new Intl.DateTimeFormat('en', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(timestamp)} UTC`;
+};
+
+const isStalePosition = (position: VesselPosition, now = Date.now()) => {
+  const recordedAt = Date.parse(position.recorded_at);
+  return !Number.isFinite(recordedAt) || now - recordedAt > POSITION_STALE_AFTER_MS;
+};
+
+const createVesselIcon = (position: VesselPosition, now: number) => {
+  const course = parseOptionalNumber(position.course_over_ground);
+  const rotation = course === null ? '' : `transform: rotate(${course}deg);`;
+  const staleClass = isStalePosition(position, now) ? ' map-vessel-marker--stale' : '';
+
+  return divIcon({
+    className: 'map-vessel-icon',
+    html: `<span class="map-vessel-marker${staleClass}" aria-hidden="true"><svg viewBox="0 0 28 34" style="${rotation}"><path d="M14 1 25 31 14 25 3 31 14 1Z" /></svg></span>`,
+    iconSize: [28, 34],
+    iconAnchor: [14, 17],
+  });
+};
+
+const formatDimension = (value: string | null) => {
+  const measurement = parseOptionalNumber(value);
+  return measurement === null ? 'Not reported' : `${measurement.toFixed(1)} m`;
+};
+
+const getVesselPositionProvenance = (position: VesselPosition) =>
+  getDataProvenance(position) === 'historical' ? 'historical' : 'simulated';
+
+const VesselInspector = ({
+  position,
+  vessel,
+  now,
+  onClose,
+}: {
+  position: VesselPosition;
+  vessel: VesselResponse | undefined;
+  now: number;
+  onClose: () => void;
+}) => {
+  const provenance = getVesselPositionProvenance(position);
+  const vesselName = vessel?.name ?? `Unmatched vessel · ${position.vessel.slice(0, 8)}`;
+  const stale = isStalePosition(position, now);
+
+  return (
+    <aside className="map-vessel-inspector" aria-label="Vessel position details">
+      <header className="map-vessel-inspector__header">
+        <div>
+          <h2>{vesselName}</h2>
+          <ProvenanceBadge value={provenance} />
+        </div>
+        <button type="button" aria-label="Close vessel details" onClick={onClose}>
+          ×
+        </button>
+      </header>
+      {stale && <p className="map-vessel-inspector__stale">Stale position</p>}
+      <dl className="map-vessel-inspector__details">
+        <div>
+          <dt>Speed</dt>
+          <dd>{formatPositionSpeed(position.speed_over_ground)}</dd>
+        </div>
+        <div>
+          <dt>Course</dt>
+          <dd>{formatPositionCourse(position.course_over_ground)}</dd>
+        </div>
+        <div>
+          <dt>Last update</dt>
+          <dd>
+            <time dateTime={position.recorded_at}>{formatPositionTime(position.recorded_at)}</time>
+          </dd>
+        </div>
+        <div>
+          <dt>Vessel type</dt>
+          <dd>{vessel ? formatVesselType(vessel.vessel_type) : 'Vessel record unavailable'}</dd>
+        </div>
+        <div>
+          <dt>Length overall</dt>
+          <dd>{vessel ? formatDimension(vessel.length_overall) : 'Not available'}</dd>
+        </div>
+        <div>
+          <dt>Width</dt>
+          <dd>{vessel ? formatDimension(vessel.width) : 'Not available'}</dd>
+        </div>
+        <div>
+          <dt>Draft</dt>
+          <dd>{vessel ? formatDimension(vessel.draft) : 'Not available'}</dd>
+        </div>
+      </dl>
+      {vessel ? (
+        <Link className="map-vessel-inspector__link" to={routes.vesselDetails(vessel.id)}>
+          View vessel details
+        </Link>
+      ) : (
+        <p className="map-vessel-inspector__unmatched">
+          No matching vessel record was returned, so its detail page is unavailable.
+        </p>
+      )}
+    </aside>
+  );
+};
 
 const formatStatus = (status: Berth['status']) =>
   status.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -137,9 +325,30 @@ const MapControls = ({ berthBounds }: { berthBounds: LatLngBoundsExpression | nu
 
 export default function MapPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedVesselId, setSelectedVesselId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const berthsQuery = useGetAllBerths();
-  const berths = useMemo(() => berthsQuery.data ?? [], [berthsQuery.data]);
   const enabledLayers = useMemo(() => parseEnabledLayers(searchParams), [searchParams]);
+  const vesselsLayerEnabled = enabledLayers.has('vessels');
+  const vesselPositionsQuery = useGetAllVesselPositions(vesselsLayerEnabled);
+  const vesselsQuery = useGetAllVessels(vesselsLayerEnabled);
+  const berths = useMemo(() => berthsQuery.data ?? [], [berthsQuery.data]);
+  const positions = useMemo(
+    () => getLatestPositions(vesselPositionsQuery.data ?? []),
+    [vesselPositionsQuery.data],
+  );
+  const locatedPositions = useMemo(() => positions.filter(isLocatedVesselPosition), [positions]);
+  const vesselsById = useMemo(
+    () => new Map((vesselsQuery.data ?? []).map((vessel) => [vessel.id, vessel])),
+    [vesselsQuery.data],
+  );
+  const selectedPosition = positions.find((position) => position.vessel === selectedVesselId);
+  const selectedVessel = selectedPosition ? vesselsById.get(selectedPosition.vessel) : undefined;
   const locatedBerths = useMemo(() => berths.filter(isLocatedBerth), [berths]);
   const unlocatedBerths = useMemo(() => berths.filter((berth) => !isLocatedBerth(berth)), [berths]);
   const error = berthsQuery.isError ? parseApiError(berthsQuery.error) : null;
@@ -158,8 +367,12 @@ export default function MapPage() {
 
   const toggleLayer = (key: MapLayerKey) => {
     const nextLayers = new Set(enabledLayers);
-    if (nextLayers.has(key)) nextLayers.delete(key);
-    else nextLayers.add(key);
+    if (nextLayers.has(key)) {
+      nextLayers.delete(key);
+      if (key === 'vessels') setSelectedVesselId(null);
+    } else {
+      nextLayers.add(key);
+    }
 
     const nextSearchParams = new URLSearchParams(searchParams);
     nextSearchParams.set(
@@ -216,7 +429,39 @@ export default function MapPage() {
               </Popup>
             </CircleMarker>
           ))}
+        {vesselsLayerEnabled &&
+          locatedPositions.map((position) => {
+            const vessel = vesselsById.get(position.vessel);
+            const vesselName = vessel?.name ?? `Unknown vessel · ${position.vessel.slice(0, 8)}`;
+            const stale = isStalePosition(position, now);
+
+            return (
+              <Marker
+                key={`${position.id}-${vessel?.name ?? 'unmatched'}`}
+                position={[position.latitude, position.longitude]}
+                icon={createVesselIcon(position, now)}
+                title={`${vesselName}, ${formatPositionSpeed(position.speed_over_ground)}${stale ? ', stale position' : ''}`}
+                eventHandlers={{ click: () => setSelectedVesselId(position.vessel) }}
+              >
+                <Tooltip className="map-vessel-tooltip" direction="top" offset={[0, -14]} permanent>
+                  <span className={stale ? 'map-vessel-label--stale' : undefined}>
+                    <strong>{vesselName}</strong>
+                    <span>{formatPositionSpeed(position.speed_over_ground)}</span>
+                  </span>
+                </Tooltip>
+              </Marker>
+            );
+          })}
       </MapContainer>
+
+      {vesselsLayerEnabled && selectedPosition && (
+        <VesselInspector
+          position={selectedPosition}
+          vessel={selectedVessel}
+          now={now}
+          onClose={() => setSelectedVesselId(null)}
+        />
+      )}
 
       <aside className="map-layers" aria-label="Map layers">
         <div className="map-layers__header">
@@ -272,6 +517,44 @@ export default function MapPage() {
             )}
           </section>
         )}
+
+        {vesselsLayerEnabled && (
+          <section className="map-vessel-status" aria-label="Vessel map layer status">
+            {vesselPositionsQuery.isPending || vesselPositionsQuery.isError ? (
+              <ServerErrors
+                isPending={vesselPositionsQuery.isPending}
+                isError={vesselPositionsQuery.isError}
+                isFetching={vesselPositionsQuery.isFetching}
+                parsedError={
+                  vesselPositionsQuery.isError ? parseApiError(vesselPositionsQuery.error) : null
+                }
+                refetch={vesselPositionsQuery.refetch}
+                requestedData="vessel positions"
+                noData={false}
+              />
+            ) : positions.length === 0 ? (
+              <p role="status">No vessel positions have been recorded.</p>
+            ) : locatedPositions.length === 0 ? (
+              <p role="status">No valid coordinates are available for the latest positions.</p>
+            ) : (
+              <p role="status">
+                {locatedPositions.length} vessel
+                {locatedPositions.length === 1 ? '' : 's'} positioned · replayed or synthetic data
+              </p>
+            )}
+            {vesselsQuery.isError && (
+              <ServerErrors
+                isPending={false}
+                isError
+                isFetching={vesselsQuery.isFetching}
+                parsedError={parseApiError(vesselsQuery.error)}
+                refetch={vesselsQuery.refetch}
+                requestedData="vessel details"
+                noData={false}
+              />
+            )}
+          </section>
+        )}
       </aside>
 
       {enabledLayers.has('berths') && (
@@ -291,6 +574,23 @@ export default function MapPage() {
               Inactive
             </li>
           </ul>
+        </aside>
+      )}
+
+      {vesselsLayerEnabled && (
+        <aside className="map-legend map-vessel-legend" aria-label="Vessel position legend">
+          <h2 className="map-legend__title">Vessel positions</h2>
+          <ul>
+            <li>
+              <span className="map-vessel-legend__marker" />
+              Position within freshness window
+            </li>
+            <li>
+              <span className="map-vessel-legend__marker map-vessel-legend__marker--stale" />
+              Stale position
+            </li>
+          </ul>
+          <ProvenanceBadge value="synthetic" />
         </aside>
       )}
     </main>

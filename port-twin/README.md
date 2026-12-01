@@ -35,6 +35,11 @@ to `tile.openstreetmap.org` and preserve the browser `Referer` header.
 To switch to another tile provider, configure both `VITE_MAP_TILE_URL` and
 `VITE_MAP_TILE_ATTRIBUTION` with that provider's approved URL and attribution.
 
+Vessel positions shown on the map are replayed or synthetic, not live telemetry.
+Positions older than 30 minutes are marked stale by default. Configure
+`VITE_VESSEL_POSITION_STALE_AFTER_MINUTES` to change that threshold to a
+positive number of minutes.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
