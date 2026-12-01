@@ -18,7 +18,8 @@
 
 .map-layers,
 .map-controls,
-.map-legend {
+.map-legend,
+.map-vessel-inspector {
   position: absolute;
   z-index: 1100;
   color: $ink-0;
@@ -207,6 +208,233 @@
   padding: 0.65rem 0.75rem;
 }
 
+.map-vessel-legend {
+  left: auto;
+  right: 4.5rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.map-vessel-legend ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-vessel-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: $ink-1;
+  font-size: 10px;
+}
+
+.map-vessel-legend__marker {
+  width: 0.65rem;
+  height: 0.65rem;
+  flex-shrink: 0;
+  background: $signal;
+  border: 1px solid $canvas-0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px $signal;
+
+  &--stale {
+    background: $coral;
+    box-shadow: 0 0 0 1px $coral;
+  }
+}
+
+.map-vessel-status {
+  padding-top: 0.65rem;
+  color: $ink-1;
+  border-top: 1px solid $hairline;
+  font-size: 10px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.map-vessel-icon {
+  background: transparent;
+  border: 0;
+}
+
+.map-vessel-marker {
+  width: 28px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $signal;
+  filter: drop-shadow(0 1px 2px rgba(#000, 0.85));
+
+  svg {
+    width: 26px;
+    height: 32px;
+    overflow: visible;
+    transform-origin: center;
+    transition: color 0.15s ease;
+  }
+
+  path {
+    fill: currentColor;
+    stroke: $canvas-0;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  &--stale {
+    color: $coral;
+    opacity: 0.72;
+  }
+}
+
+.map-page .leaflet-tooltip.map-vessel-tooltip {
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: $ink-0;
+  background: rgba($canvas-1, 0.94);
+  border: 1px solid $hairline;
+  border-radius: $radius-sm;
+  box-shadow: 0 2px 6px rgba(#000, 0.35);
+  font-family: $font-mono;
+  font-size: 9px;
+  white-space: nowrap;
+
+  .map-vessel-label--stale {
+    color: $coral;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  span {
+    color: $signal;
+  }
+
+  .map-vessel-label--stale span {
+    color: $coral;
+  }
+}
+
+.map-vessel-inspector {
+  top: 1rem;
+  right: 1rem;
+  width: min(320px, calc(100vw - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 0.85rem;
+  overflow-y: auto;
+}
+
+.map-vessel-inspector__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid $hairline;
+
+  > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  h2 {
+    margin: 0;
+    color: $ink-0;
+    font-family: $font-display;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: 0 0 auto;
+    padding: 0;
+    color: $ink-1;
+    background: transparent;
+    border: 1px solid $hairline;
+    border-radius: $radius-sm;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      color: $ink-0;
+      border-color: $hairline-strong;
+    }
+  }
+}
+
+.map-vessel-inspector__stale {
+  margin: 0.65rem 0 0;
+  color: $coral;
+  font-family: $font-mono;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.map-vessel-inspector__details {
+  margin: 0;
+  padding: 0.65rem 0;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid rgba($hairline, 0.7);
+  }
+
+  dt {
+    color: $ink-2;
+    font-size: 11px;
+  }
+
+  dd {
+    margin: 0;
+    color: $ink-0;
+    font-family: $font-mono;
+    font-size: 10px;
+    text-align: right;
+  }
+}
+
+.map-vessel-inspector__link {
+  display: inline-flex;
+  margin-top: 0.2rem;
+  color: $signal;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.map-vessel-inspector__unmatched {
+  margin: 0.35rem 0 0;
+  color: $amber;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .map-legend__title {
   margin-bottom: 0.55rem;
 }
@@ -326,5 +554,20 @@
     left: 0.65rem;
     min-width: 136px;
     padding: 0.55rem 0.65rem;
+  }
+
+  .map-vessel-legend {
+    right: 0.65rem;
+    bottom: auto;
+    top: 0.65rem;
+    max-width: 145px;
+  }
+
+  .map-vessel-inspector {
+    top: auto;
+    right: 0.65rem;
+    bottom: 0.65rem;
+    width: min(300px, calc(100vw - 1.3rem));
+    max-height: 52%;
   }
 }
