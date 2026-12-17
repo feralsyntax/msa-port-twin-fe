@@ -25,6 +25,8 @@ import { formatVesselType } from '../../utils/formatVesselType';
 import { routes } from '../../utils/routes';
 import './Map.scss';
 import 'leaflet/dist/leaflet.css';
+import MarineFlowMapLayer from './MarineFlowMapLayer';
+import MarineConditionsMapLayer from './MarineConditionsMapLayer';
 
 const KILINDINI_CENTER: LatLngTuple = [-4.056, 39.638];
 const DEFAULT_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -66,6 +68,8 @@ const mapLayers = [
   { key: 'basemap', label: 'Basemap' },
   { key: 'berths', label: 'Berths' },
   { key: 'vessels', label: 'Vessels' },
+  { key: 'marine-flow', label: 'Marine flow' },
+  { key: 'marine-conditions', label: 'Marine conditions' },
 ] as const;
 
 type MapLayerKey = (typeof mapLayers)[number]['key'];
@@ -401,6 +405,8 @@ export default function MapPage() {
         {enabledLayers.has('basemap') && (
           <TileLayer url={tileConfiguration.url} attribution={tileConfiguration.attribution} />
         )}
+        {enabledLayers.has('marine-flow') && <MarineFlowMapLayer />}
+        {enabledLayers.has('marine-conditions') && <MarineConditionsMapLayer />}
         {enabledLayers.has('berths') &&
           locatedBerths.map((berth) => (
             <CircleMarker

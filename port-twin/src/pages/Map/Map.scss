@@ -19,7 +19,9 @@
 .map-layers,
 .map-controls,
 .map-legend,
-.map-vessel-inspector {
+.map-vessel-inspector,
+.map-marine-flow,
+.map-marine-conditions {
   position: absolute;
   z-index: 1100;
   color: $ink-0;
@@ -535,6 +537,153 @@
   margin: 0.7rem 0.85rem;
 }
 
+/* Marine flow and condition panels */
+
+.map-marine-flow,
+.map-marine-conditions {
+  top: 1rem;
+  right: 1rem;
+  width: min(290px, calc(100vw - 2rem));
+  padding: 0.8rem;
+  font-size: 11px;
+
+  p {
+    margin: 0.55rem 0 0;
+    color: $ink-1;
+    line-height: 1.45;
+  }
+
+  label,
+  select {
+    display: block;
+    width: 100%;
+  }
+
+  label {
+    margin-bottom: 0.35rem;
+    color: $ink-2;
+    font-family: $font-mono;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  select {
+    padding: 0.45rem;
+    color: $ink-0;
+    background: $canvas-2;
+    border: 1px solid $hairline;
+    border-radius: $radius-sm;
+    font: inherit;
+  }
+}
+
+.map-marine-flow__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid $hairline;
+
+  h2 {
+    margin: 0;
+    color: $ink-0;
+    font-family: $font-display;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  span {
+    color: $signal;
+    font-family: $font-mono;
+    font-size: 9px;
+    font-weight: 600;
+  }
+}
+
+.map-marine-flow__field {
+  margin-top: 0.7rem;
+}
+
+.map-marine-flow__step {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+
+  label {
+    width: auto;
+    margin: 0;
+  }
+
+  span {
+    color: $ink-1;
+    font-family: $font-mono;
+    font-size: 9px;
+    text-align: right;
+  }
+}
+
+.map-marine-flow__range {
+  width: 100%;
+  margin: 0.65rem 0;
+  accent-color: $signal;
+  cursor: pointer;
+}
+
+.map-marine-flow__legend {
+  padding-top: 0.6rem;
+  border-top: 1px solid $hairline;
+
+  > span {
+    color: $ink-1;
+    font-size: 10px;
+  }
+
+  p {
+    margin-top: 0.55rem;
+    font-family: $font-mono;
+    font-size: 9px;
+  }
+}
+
+.map-marine-flow__gradient {
+  height: 0.55rem;
+  margin-top: 0.35rem;
+  background: linear-gradient(90deg, hsl(215 80% 48%), hsl(110 75% 45%), hsl(5 85% 52%));
+  border-radius: 2px;
+}
+
+.map-marine-flow__legend-values {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.2rem;
+  color: $ink-2;
+  font-family: $font-mono;
+  font-size: 9px;
+}
+
+.map-marine-flow__disclaimer {
+  padding-top: 0.55rem;
+  border-top: 1px solid $hairline;
+  font-size: 9px;
+}
+
+.map-marine-conditions {
+  top: auto;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(220px, calc(100vw - 2rem));
+
+  p {
+    font-size: 10px;
+  }
+}
+
 @media (max-width: 640px) {
   .map-layers {
     top: 0.65rem;
@@ -569,5 +718,19 @@
     bottom: 0.65rem;
     width: min(300px, calc(100vw - 1.3rem));
     max-height: 52%;
+  }
+
+  .map-marine-flow {
+    top: 0.65rem;
+    right: 0.65rem;
+    width: min(260px, calc(100vw - 1.3rem));
+    max-height: 48%;
+    overflow-y: auto;
+  }
+
+  .map-marine-conditions {
+    right: 0.65rem;
+    bottom: 0.65rem;
+    width: min(220px, calc(100vw - 1.3rem));
   }
 }
