@@ -201,6 +201,15 @@ const LastKnownPositionPanel = ({
               <span className="last-known-position__replay-time">{formattedSelectedTime}</span>
             </div>
 
+            <div className="last-known-position__replay-telemetry">
+              <span>
+                Speed: <strong>{formatMetric(selectedPosition?.speed_over_ground, ' kn')}</strong>
+              </span>
+              <span>
+                Course: <strong>{formatMetric(selectedPosition?.course_over_ground, '°')}</strong>
+              </span>
+            </div>
+
             <input
               className="last-known-position__slider"
               type="range"
