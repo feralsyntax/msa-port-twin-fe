@@ -138,6 +138,7 @@ const ScheduleComparison = ({
         key: 'berth_utilization_percent',
         label: 'Berth utilisation',
         suffix: '%',
+        deltaSuffix: ' pp',
         decimals: 2,
         lowerIsBetter: false,
       },
@@ -278,7 +279,7 @@ const ScheduleComparison = ({
                                 : 'schedule-comparison__delta--neutral'
                         }`}
                       >
-                        {formatDelta(metric.delta, metric.suffix)}
+                        {formatDelta(metric.delta, metric.deltaSuffix ?? metric.suffix)}
                         {metric.key !== 'berth_utilization_percent' && (
                           <span>
                             {improved ? ' Improved' : worsened ? ' Worsened' : ' Unchanged'}
