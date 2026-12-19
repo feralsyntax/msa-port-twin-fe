@@ -1,8 +1,8 @@
 import './ScenarioMetrics.scss';
 
 interface ScenarioMetricsProps {
-  expectedArrivals: number;
-  arrivalInterval: number;
+  expectedArrivals?: number;
+  arrivalInterval?: number;
   averageServiceTime: number;
   simulationHours: number;
   availableBerths?: number | null;
@@ -18,9 +18,12 @@ const ScenarioMetrics = ({
   const metrics = [
     {
       label: 'Expected Arrivals',
-      value: expectedArrivals.toString(),
-      unit: 'VESSELS',
-      description: `Every ${arrivalInterval} hours`,
+      value: expectedArrivals == null ? '—' : expectedArrivals.toString(),
+      unit: expectedArrivals == null ? '' : 'VESSELS',
+      description:
+        arrivalInterval == null
+          ? 'Arrival interval not specified'
+          : `Every ${arrivalInterval} hours`,
     },
     {
       label: 'Avg Service Time',

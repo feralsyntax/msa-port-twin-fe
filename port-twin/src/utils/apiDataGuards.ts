@@ -1,4 +1,4 @@
-import type { MarineForecastInput, MarineGridInput, ScenarioParameters } from '../api/models';
+import type { MarineForecastInput, ScenarioParameters } from '../api/models';
 
 export type UnrecognisedData =
   | { recognised: false; reason: 'unrecognised-format' }
@@ -10,6 +10,16 @@ export interface MarinePredictionResultData {
   water_level_m: number[][][];
   current_u_ms: number[][][];
   current_v_ms: number[][][];
+}
+
+export interface MarineGridInput {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  nx: number;
+  ny: number;
+  crs?: string;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -125,27 +135,30 @@ export const guardScenarioParameters = (value: unknown): GuardedData<ScenarioPar
   if (!isObject(value)) return { recognised: false, reason: 'missing-value' };
 
   if (
-    isFiniteNumber(value.expected_vessel_arrivals) &&
-    isFiniteNumber(value.arrival_interval_hours) &&
-    isFiniteNumber(value.average_service_time_hours) &&
-    isFiniteNumber(value.simulation_hours) &&
-    (value.available_berths === undefined || isFiniteNumber(value.available_berths))
+    !isFiniteNumber(value.average_service_time_hours) ||
+    !isFiniteNumber(value.simulation_hours) ||
+    (value.expected_vessel_arrivals !== undefined &&
+      !isFiniteNumber(value.expected_vessel_arrivals)) ||
+    (value.arrival_interval_hours !== undefined && !isFiniteNumber(value.arrival_interval_hours)) ||
+    (value.available_berths !== undefined && !isFiniteNumber(value.available_berths))
   ) {
-    return {
-      recognised: true,
-      value: {
-        simulation_hours: value.simulation_hours,
-        expected_vessel_arrivals: value.expected_vessel_arrivals,
-        arrival_interval_hours: value.arrival_interval_hours,
-        average_service_time_hours: value.average_service_time_hours,
-        ...(value.available_berths === undefined
-          ? {}
-          : { available_berths: value.available_berths }),
-      },
-    };
+    return { recognised: false, reason: 'unrecognised-format' };
   }
 
-  return { recognised: false, reason: 'unrecognised-format' };
+  return {
+    recognised: true,
+    value: {
+      simulation_hours: value.simulation_hours,
+      average_service_time_hours: value.average_service_time_hours,
+      ...(value.expected_vessel_arrivals === undefined
+        ? {}
+        : { expected_vessel_arrivals: value.expected_vessel_arrivals }),
+      ...(value.arrival_interval_hours === undefined
+        ? {}
+        : { arrival_interval_hours: value.arrival_interval_hours }),
+      ...(value.available_berths === undefined ? {} : { available_berths: value.available_berths }),
+    },
+  };
 };
 
 export const guardObjectArray = (value: unknown): GuardedData<Record<string, unknown>[]> => {

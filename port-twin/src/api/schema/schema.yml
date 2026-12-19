@@ -178,28 +178,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/MarinePrediction'
           description: ''
+  /api/v1/marine-predictions/{id}/status/:
+    get:
+      operationId: marine_predictions_status_retrieve
+      description: Retrieve the current status of a marine prediction.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - marine-predictions
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarinePredictionStatus'
+          description: ''
   /api/v1/marine-predictions/create/:
     post:
       operationId: marine_predictions_create_create
-      description: Generate and store a new forecast.
       tags:
       - marine-predictions
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MarinePredictionRequest'
+              $ref: '#/components/schemas/MarinePredictionPublicRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/MarinePredictionRequest'
+              $ref: '#/components/schemas/MarinePredictionPublicRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/MarinePredictionRequest'
+              $ref: '#/components/schemas/MarinePredictionPublicRequest'
         required: true
       security:
       - {}
       responses:
-        '201':
+        '202':
           content:
             application/json:
               schema:
@@ -495,6 +516,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/APIErrorResponse'
           description: ''
+  /api/v1/transit-assessments/:
+    post:
+      operationId: transit_assessments_create
+      description: Create and queue an experimental channel transit assessment.
+      tags:
+      - transit-assessments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitAssessmentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransitAssessmentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransitAssessmentCreateRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransitAssessment'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: The assessment could not be queued.
+  /api/v1/transit-assessments/{id}/:
+    get:
+      operationId: transit_assessments_retrieve
+      description: Retrieve a transit assessment and its current execution result.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - transit-assessments
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransitAssessment'
+          description: ''
   /api/v1/vessel-positions/:
     get:
       operationId: vessel_positions_list
@@ -506,6 +583,19 @@ paths:
         description: A page number within the paginated result set.
         schema:
           type: integer
+      - in: query
+        name: source
+        schema:
+          enum:
+          - manual
+          - ais
+          - demo
+          type: string
+          minLength: 1
+        description: |-
+          * `manual` - Manual
+          * `ais` - AIS
+          * `demo` - Demo
       - in: query
         name: vessel
         schema:
@@ -633,6 +723,10 @@ components:
       properties:
         backend:
           type: string
+        selected_profile:
+          type: string
+        profile_supported:
+          type: boolean
         configured:
           type: boolean
         readiness:
@@ -652,15 +746,50 @@ components:
           type: string
           format: date-time
           nullable: true
+        latest_prediction_inference_seconds:
+          type: number
+          format: double
+          nullable: true
       required:
       - backend
       - configured
       - configured_model_version
       - latest_prediction_at
       - latest_prediction_contract_version
+      - latest_prediction_inference_seconds
       - latest_prediction_model_version
       - latest_prediction_status
+      - profile_supported
       - readiness
+      - selected_profile
+    AISDataStatus:
+      type: object
+      properties:
+        source:
+          type: string
+        status:
+          $ref: '#/components/schemas/AISDataStatusStatusEnum'
+        latest_position_received_at:
+          type: string
+          format: date-time
+          nullable: true
+        stale_after_seconds:
+          type: integer
+      required:
+      - latest_position_received_at
+      - source
+      - stale_after_seconds
+      - status
+    AISDataStatusStatusEnum:
+      enum:
+      - no_data
+      - fresh
+      - stale
+      type: string
+      description: |-
+        * `no_data` - no_data
+        * `fresh` - fresh
+        * `stale` - stale
     APIErrorDetail:
       type: object
       properties:
@@ -680,6 +809,16 @@ components:
           $ref: '#/components/schemas/APIErrorDetail'
       required:
       - error
+    ArrivalSourceEnum:
+      enum:
+      - fixed
+      - ais
+      - stochastic
+      type: string
+      description: |-
+        * `fixed` - fixed
+        * `ais` - ais
+        * `stochastic` - stochastic
     AssignedVessel:
       type: object
       properties:
@@ -838,11 +977,35 @@ components:
           $ref: '#/components/schemas/VesselPositionDataStatus'
         ai:
           $ref: '#/components/schemas/AIModelStatus'
+        ais:
+          $ref: '#/components/schemas/AISDataStatus'
       required:
       - ai
+      - ais
       - generated_at
       - marine_conditions
       - vessel_positions
+    DomainEnum:
+      enum:
+      - mombasa_offshore
+      type: string
+      description: '* `mombasa_offshore` - Mombasa offshore'
+    DomainNameEnum:
+      enum:
+      - approaches
+      - port_operations
+      type: string
+      description: |-
+        * `approaches` - Approaches
+        * `port_operations` - Port Operations
+    InferenceBackendEnum:
+      enum:
+      - local
+      - modelarts
+      type: string
+      description: |-
+        * `local` - Local
+        * `modelarts` - ModelArts
     MarineCondition:
       type: object
       properties:
@@ -952,37 +1115,6 @@ components:
           format: date-time
       required:
       - start_time
-    MarineGridInput:
-      type: object
-      properties:
-        west:
-          type: number
-          format: double
-        south:
-          type: number
-          format: double
-        east:
-          type: number
-          format: double
-        north:
-          type: number
-          format: double
-        nx:
-          type: integer
-          minimum: 2
-        ny:
-          type: integer
-          minimum: 2
-        crs:
-          type: string
-          default: EPSG:4326
-      required:
-      - east
-      - north
-      - nx
-      - ny
-      - south
-      - west
     MarinePrediction:
       type: object
       properties:
@@ -998,7 +1130,10 @@ components:
           description: Forecast start time, steps, and time interval.
         input_data:
           readOnly: true
-          description: Inputs used to generate the prediction.
+          description: Validated inputs used to generate the prediction.
+        provenance:
+          readOnly: true
+          description: Source dataset provenance for the prediction.
         result_data:
           readOnly: true
           nullable: true
@@ -1009,9 +1144,35 @@ components:
         contract_version:
           type: string
           readOnly: true
+        prediction_mode:
+          type: string
+          readOnly: true
+        inference_seconds:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Elapsed inference time in seconds.
+        inference_backend:
+          readOnly: true
+          nullable: true
+          description: |-
+            Inference backend used for the completed prediction.
+
+            * `local` - Local
+            * `modelarts` - ModelArts
+          oneOf:
+          - $ref: '#/components/schemas/InferenceBackendEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        model_status:
+          type: string
+          readOnly: true
+        forecast_horizon_hours:
+          type: integer
+          readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/MarinePredictionStatusEnum'
+          - $ref: '#/components/schemas/SimulationRunStatusEnum'
           readOnly: true
         error_message:
           type: string
@@ -1025,32 +1186,89 @@ components:
       - created_at
       - error_message
       - forecast
+      - forecast_horizon_hours
       - grid
       - id
+      - inference_backend
+      - inference_seconds
       - input_data
+      - model_status
       - model_version
+      - prediction_mode
+      - provenance
       - result_data
       - status
-    MarinePredictionRequest:
+    MarinePredictionPublicRequest:
       type: object
+      description: Simplified request accepted by the frontend.
       properties:
-        domain:
-          type: string
-          enum:
-          - mombasa_offshore
         forecast:
           $ref: '#/components/schemas/MarineForecastInput'
+        domain:
+          allOf:
+          - $ref: '#/components/schemas/DomainEnum'
+          default: mombasa_offshore
       required:
-      - domain
       - forecast
-    MarinePredictionStatusEnum:
+    MarinePredictionStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SimulationRunStatusEnum'
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        model_version:
+          type: string
+          readOnly: true
+        model_status:
+          type: string
+          readOnly: true
+        prediction_mode:
+          type: string
+          readOnly: true
+        forecast_horizon_hours:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - error_message
+      - forecast_horizon_hours
+      - id
+      - model_status
+      - model_version
+      - prediction_mode
+      - status
+    NominalPilotingSpeedPeriod:
+      type: object
+      properties:
+        start_hour:
+          type: number
+          format: double
+        end_hour:
+          type: number
+          format: double
+        speed_knots:
+          type: number
+          format: double
+          minimum: 0
+      required:
+      - end_hour
+      - speed_knots
+      - start_hour
+    NullEnum:
       enum:
-      - completed
-      - failed
-      type: string
-      description: |-
-        * `completed` - Completed
-        * `failed` - Failed
+      - null
     OperationsBerthOverview:
       type: object
       properties:
@@ -1355,10 +1573,35 @@ components:
           type: integer
           minimum: 0
           default: 2
+        arrival_source:
+          $ref: '#/components/schemas/ArrivalSourceEnum'
+        random_seed:
+          type: integer
+          minimum: 0
+        service_time_distribution:
+          $ref: '#/components/schemas/ServiceTimeDistributionEnum'
+        minimum_service_time_hours:
+          type: number
+          format: double
+          minimum: 0
+        maximum_service_time_hours:
+          type: number
+          format: double
+          minimum: 0
+        vessel_type_priorities:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+        marine_prediction_id:
+          type: string
+          format: uuid
+        nominal_piloting_speed_schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/NominalPilotingSpeedPeriod'
       required:
-      - arrival_interval_hours
       - average_service_time_hours
-      - expected_vessel_arrivals
       - simulation_hours
     ScenarioResponse:
       type: object
@@ -1434,6 +1677,14 @@ components:
       description: |-
         * `draft` - Draft
         * `ready` - Ready
+    ServiceTimeDistributionEnum:
+      enum:
+      - fixed
+      - uniform
+      type: string
+      description: |-
+        * `fixed` - fixed
+        * `uniform` - uniform
     SimulationComparisonResponse:
       type: object
       properties:
@@ -1500,11 +1751,37 @@ components:
           items:
             $ref: '#/components/schemas/QueueTimelinePoint'
           nullable: true
+        marine_conditions:
+          nullable: true
+        nominal_piloting_speed_schedule:
+          nullable: true
+        baseline_summary:
+          nullable: true
+        baseline_vessel_results:
+          nullable: true
+        crane_schedule:
+          nullable: true
+        policy_comparison:
+          nullable: true
+        channel_occupancy:
+          nullable: true
+        channel_metrics:
+          nullable: true
+        baseline_channel_occupancy:
+          nullable: true
+        baseline_channel_metrics:
+          nullable: true
       required:
+      - baseline_summary
+      - baseline_vessel_results
       - completed_at
+      - crane_schedule
       - created_at
       - error_message
       - id
+      - marine_conditions
+      - nominal_piloting_speed_schedule
+      - policy_comparison
       - queue_timeline
       - scenario_id
       - scenario_name
@@ -1613,6 +1890,101 @@ components:
       - vessels_in_service
       - vessels_served
       - vessels_waiting
+    TransitAssessment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        scenario_name:
+          type: string
+          readOnly: true
+        domain_name:
+          allOf:
+          - $ref: '#/components/schemas/DomainNameEnum'
+          readOnly: true
+        configuration:
+          readOnly: true
+          description: Snapshot of the assessment configuration used.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SimulationRunStatusEnum'
+          readOnly: true
+        result_data:
+          readOnly: true
+          nullable: true
+          description: Completed experimental transit assessment results.
+        error_message:
+          type: string
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - completed_at
+      - configuration
+      - created_at
+      - domain_name
+      - error_message
+      - id
+      - result_data
+      - scenario_name
+      - started_at
+      - status
+    TransitAssessmentCreateRequest:
+      type: object
+      properties:
+        scenario_name:
+          type: string
+          maxLength: 100
+        domain_name:
+          allOf:
+          - $ref: '#/components/schemas/DomainNameEnum'
+          default: approaches
+        draft_classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransitDraftClassRequest'
+        maximum_current_speed_ms:
+          type: number
+          format: double
+          minimum: 0
+        maximum_wind_speed_ms:
+          type: number
+          format: double
+          minimum: 0
+      required:
+      - scenario_name
+    TransitDraftClassRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        representative_draft_m:
+          type: number
+          format: double
+          minimum: 1.0e-06
+        minimum_ukc_m:
+          type: number
+          format: double
+          minimum: 1.0e-06
+      required:
+      - minimum_ukc_m
+      - name
+      - representative_draft_m
     VesselCreateRequest:
       type: object
       properties:
@@ -1682,6 +2054,10 @@ components:
           readOnly: true
           nullable: true
           description: Vessel course in degrees.
+        source:
+          allOf:
+          - $ref: '#/components/schemas/VesselPositionSourceEnum'
+          readOnly: true
         recorded_at:
           type: string
           format: date-time
@@ -1697,6 +2073,7 @@ components:
       - latitude
       - longitude
       - recorded_at
+      - source
       - speed_over_ground
       - vessel
     VesselPositionDataStatus:
@@ -1712,10 +2089,25 @@ components:
           type: string
           format: date-time
           nullable: true
+        source_counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataSourceCount'
       required:
       - latest_ingested_at
       - latest_recorded_at
+      - source_counts
       - total_records
+    VesselPositionSourceEnum:
+      enum:
+      - manual
+      - ais
+      - demo
+      type: string
+      description: |-
+        * `manual` - Manual
+        * `ais` - AIS
+        * `demo` - Demo
     VesselResponse:
       type: object
       properties:
@@ -1802,6 +2194,13 @@ components:
           type: number
           format: double
           nullable: true
+        service_time_hours:
+          type: number
+          format: double
+          nullable: true
+        service_order:
+          type: integer
+          nullable: true
         departure_hour:
           type: number
           format: double
@@ -1810,11 +2209,29 @@ components:
           type: number
           format: double
           nullable: true
+        channel_wait_hours:
+          type: number
+          format: double
+          nullable: true
+        channel_entry_hour:
+          type: number
+          format: double
+          nullable: true
+        channel_exit_hour:
+          type: number
+          format: double
+          nullable: true
         status:
           type: string
         reason:
           type: string
           nullable: true
+        allocated_cranes:
+          type: integer
+        allocated_crane_ids:
+          type: array
+          items:
+            type: integer
       required:
       - arrival_hour
       - berth_id

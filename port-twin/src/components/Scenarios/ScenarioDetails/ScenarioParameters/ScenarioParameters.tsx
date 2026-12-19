@@ -1,10 +1,10 @@
 import './ScenarioParameters.scss';
 
 interface ScenarioParametersProps {
-  arrivalInterval: number;
+  arrivalInterval?: number;
   averageServiceTime: number;
   simulationHours: number;
-  expectedArrivals: number;
+  expectedArrivals?: number;
   availableBerths?: number | null;
   createdAt: string;
   updatedAt: string;
@@ -40,7 +40,7 @@ const ScenarioParameters = ({
   const parameters = [
     {
       label: 'Arrival Interval',
-      value: `${arrivalInterval} hrs (mean spacing)`,
+      value: arrivalInterval == null ? 'Not specified' : `${arrivalInterval} hrs (mean spacing)`,
     },
     {
       label: 'Average Service Time',
@@ -52,7 +52,7 @@ const ScenarioParameters = ({
     },
     {
       label: 'Expected Arrivals',
-      value: `${expectedArrivals} vessels`,
+      value: expectedArrivals == null ? 'Not specified' : `${expectedArrivals} vessels`,
     },
     {
       label: 'Available Berths',

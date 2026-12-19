@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { marinePredictionsRetrieve } from '../../api/generated';
+import { marinePredictionsStatusRetrieve } from '../../api/generated';
 
 export const useGetMarinePredictionStatus = (
   predictionId: string | undefined,
@@ -7,7 +7,7 @@ export const useGetMarinePredictionStatus = (
 ) => {
   return useQuery({
     queryKey: ['marinePredictionStatus', predictionId],
-    queryFn: ({ signal }) => marinePredictionsRetrieve(predictionId!, undefined, signal),
+    queryFn: ({ signal }) => marinePredictionsStatusRetrieve(predictionId!, undefined, signal),
     enabled: Boolean(predictionId),
     refetchInterval: (query) => {
       const status = query.state.data?.status;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import PredictedWaterFlow from '../../../components/Predictions/PredictionDetails/PredictedWaterFlow/PredictedWaterFlow';
@@ -80,10 +80,18 @@ export const PredictionDetailsPage = () => {
   const shouldPollStatus =
     Boolean(detailsQuery.data) && !isTerminalStatus(detailsQuery.data?.status);
   const statusQuery = useGetMarinePredictionStatus(shouldPollStatus ? predictionId : undefined);
-  const prediction =
-    detailsQuery.data && statusQuery.data
-      ? { ...detailsQuery.data, ...statusQuery.data }
-      : (statusQuery.data ?? detailsQuery.data);
+  const prediction = detailsQuery.data
+    ? {
+        ...detailsQuery.data,
+        ...(statusQuery.data
+          ? {
+              status: statusQuery.data.status,
+              error_message: statusQuery.data.error_message,
+              model_status: statusQuery.data.model_status,
+            }
+          : {}),
+      }
+    : undefined;
 
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -94,10 +102,7 @@ export const PredictionDetailsPage = () => {
   const forecastFields = prediction ? guardRecord(prediction.forecast) : null;
   const grid = prediction ? guardMarineGrid(prediction.grid) : null;
   const rawResultData = prediction?.result_data;
-  const result = useMemo(
-    () => (rawResultData === undefined ? null : guardMarinePredictionResult(rawResultData)),
-    [rawResultData],
-  );
+  const result = rawResultData === undefined ? null : guardMarinePredictionResult(rawResultData);
 
   const resultSteps = result?.recognised ? result.value.water_level_m.length : 0;
   const forecastSteps = forecastFields?.recognised
@@ -165,11 +170,8 @@ export const PredictionDetailsPage = () => {
   const status = prediction?.status ?? 'unknown';
   const statusClass =
     status === 'completed' ? 'completed' : status === 'failed' ? 'failed' : 'pending';
-  const peakCurrent = useMemo(
-    () =>
-      canShowResult && result?.recognised ? findPeakCurrent(result.value, stepIntervalHours) : null,
-    [canShowResult, result, stepIntervalHours],
-  );
+  const peakCurrent =
+    canShowResult && result?.recognised ? findPeakCurrent(result.value, stepIntervalHours) : null;
   const modelError =
     typeof predictionFields.error_message === 'string' && predictionFields.error_message.trim()
       ? predictionFields.error_message

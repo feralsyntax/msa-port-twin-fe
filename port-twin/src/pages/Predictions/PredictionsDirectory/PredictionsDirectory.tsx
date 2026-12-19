@@ -40,7 +40,13 @@ export const PredictionsDirectoryPage = () => {
           pageCounts[prediction.status] += 1;
           return pageCounts;
         },
-        { all: 0, completed: 0, failed: 0 },
+        {
+          all: 0,
+          pending: 0,
+          running: 0,
+          completed: 0,
+          failed: 0,
+        },
       ),
     [predictions],
   );
