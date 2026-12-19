@@ -8,7 +8,6 @@ import VesselSimulationUsage from '../../../components/Vessels/VesselDetails/Ves
 import './VesselDetails.scss';
 import { useGetVesselDetails } from '../../../hooks/vessels/useGetVesselDetails';
 import { useGetVesselPositions } from '../../../hooks/vessels/useGetVesselPositions';
-import type { VesselPosition } from '../../../api/models';
 import { parseApiError } from '../../../utils/apiError';
 import ServerErrors from '../../../components/errors/ServerErrors';
 import { routes } from '../../../utils/routes';
@@ -26,21 +25,17 @@ const VesselDetailsPage = () => {
     isFetching,
   } = useGetVesselDetails(vesselId);
 
-  const { data: positionsData } = useGetVesselPositions(vesselId);
+  const {
+    data: positions = [],
+    isPending: positionsPending,
+    isError: positionsError,
+  } = useGetVesselPositions(vesselId);
 
-  const latestPosition = positionsData?.results.reduce<VesselPosition | undefined>(
-    (latest, current) => {
-      if (
-        !latest ||
-        new Date(current.recorded_at).getTime() > new Date(latest.recorded_at).getTime()
-      ) {
-        return current;
-      }
-
-      return latest;
-    },
-    undefined,
+  const sortedPositions = [...positions].sort(
+    (a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at),
   );
+
+  const latestPosition = sortedPositions.at(-1);
 
   const position = latestPosition
     ? {
@@ -96,7 +91,12 @@ const VesselDetailsPage = () => {
             <section className="vessel-details-page__overview">
               <VesselIdentityPanel vessel={vessel} />
 
-              <LastKnownPositionPanel position={position} />
+              <LastKnownPositionPanel
+                position={position}
+                positions={sortedPositions}
+                isLoading={positionsPending}
+                hasError={positionsError}
+              />
             </section>
 
             <VesselSimulationUsage runCount={0} onViewSimulations={handleViewSimulations} />
