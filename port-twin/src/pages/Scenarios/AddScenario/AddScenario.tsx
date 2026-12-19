@@ -69,7 +69,7 @@ const AddScenarioPage = () => {
       const basePath = `parameters.nominal_piloting_speed_schedule.${index}` as const;
 
       if (!Number.isFinite(period.start_hour) || period.start_hour < 0) {
-        setError(`${basePath}.start_hour`, {
+        setError(`${basePath}.start_hour` as Path<ScenarioCreateUpdateRequest>, {
           type: 'validate',
           message: 'Start hour must be zero or greater.',
         });
@@ -77,13 +77,13 @@ const AddScenarioPage = () => {
       }
 
       if (!Number.isFinite(period.end_hour) || period.end_hour <= period.start_hour) {
-        setError(`${basePath}.end_hour`, {
+        setError(`${basePath}.end_hour` as Path<ScenarioCreateUpdateRequest>, {
           type: 'validate',
           message: 'End hour must be greater than start hour.',
         });
         isValid = false;
       } else if (period.end_hour > values.parameters.simulation_hours) {
-        setError(`${basePath}.end_hour`, {
+        setError(`${basePath}.end_hour` as Path<ScenarioCreateUpdateRequest>, {
           type: 'validate',
           message: `End hour cannot exceed the ${values.parameters.simulation_hours}-hour simulation.`,
         });
@@ -91,7 +91,7 @@ const AddScenarioPage = () => {
       }
 
       if (!Number.isFinite(period.speed_knots) || period.speed_knots <= 0) {
-        setError(`${basePath}.speed_knots`, {
+        setError(`${basePath}.speed_knots` as Path<ScenarioCreateUpdateRequest>, {
           type: 'validate',
           message: 'Speed must be greater than zero.',
         });
@@ -114,7 +114,7 @@ const AddScenarioPage = () => {
       const current = orderedPeriods[index];
 
       if (current.start_hour < previous.end_hour) {
-        setError(`parameters.nominal_piloting_speed_schedule.${current.index}.start_hour`, {
+        setError(`parameters.nominal_piloting_speed_schedule.${current.index}.start_hour` as Path<ScenarioCreateUpdateRequest>, {
           type: 'validate',
           message: 'This period overlaps an earlier speed period.',
         });
