@@ -10,13 +10,13 @@ import AddPredictionFooter from '../../../components/Predictions/AddPrediction/A
 import GridDefinition from '../../../components/Predictions/AddPrediction/GridDefinition/GridDefinition';
 import ForecastWindow from '../../../components/Predictions/AddPrediction/ForecastWindow/ForecastWindow';
 import { useAddMarinePrediction } from '../../../hooks/predictions/useAddMarinePrediction';
-import type { MarinePrediction, MarinePredictionRequest } from '../../../api/models';
+import type { MarinePrediction, MarinePredictionPublicRequest } from '../../../api/models';
 import { getFieldErrors, hasFieldErrors, parseApiError } from '../../../utils/apiError';
 
 const SERVER_FIELD_PATHS = [
   'domain',
   'forecast.start_time',
-] as const satisfies readonly Path<MarinePredictionRequest>[];
+] as const satisfies readonly Path<MarinePredictionPublicRequest>[];
 
 const AddPredictionPage = () => {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ const AddPredictionPage = () => {
     setError,
     clearErrors,
     formState: { errors, isSubmitting },
-  } = useForm<MarinePredictionRequest>({
+  } = useForm<MarinePredictionPublicRequest>({
     defaultValues: {
       domain: 'mombasa_offshore',
       forecast: { start_time: '' },
@@ -58,7 +58,7 @@ const AddPredictionPage = () => {
     }
   };
 
-  const onSubmit: SubmitHandler<MarinePredictionRequest> = async (values) => {
+  const onSubmit: SubmitHandler<MarinePredictionPublicRequest> = async (values) => {
     clearErrors();
     createPrediction.reset();
     setFailedPrediction(null);

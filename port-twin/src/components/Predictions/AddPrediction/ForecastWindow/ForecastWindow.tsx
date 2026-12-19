@@ -1,11 +1,11 @@
 import AddPredictionSectionHeader from '../AddPredictionSectionHeader/AddPredictionSectionHeader';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
-import type { MarinePredictionRequest } from '../../../../api/models';
+import type { MarinePredictionPublicRequest } from '../../../../api/models';
 import './ForecastWindow.scss';
 
 interface ForecastWindowProps {
-  register: UseFormRegister<MarinePredictionRequest>;
-  errors: FieldErrors<MarinePredictionRequest>;
+  register: UseFormRegister<MarinePredictionPublicRequest>;
+  errors: FieldErrors<MarinePredictionPublicRequest>;
 }
 
 const ForecastWindow = ({ register, errors }: ForecastWindowProps) => {
