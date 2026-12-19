@@ -1,4 +1,4 @@
-import type { MarineForecastInput, MarineGridInput, ScenarioParameters } from '../api/models';
+import type { MarineForecastInput, ScenarioParameters } from '../api/models';
 
 export type UnrecognisedData =
   | { recognised: false; reason: 'unrecognised-format' }
@@ -10,6 +10,16 @@ export interface MarinePredictionResultData {
   water_level_m: number[][][];
   current_u_ms: number[][][];
   current_v_ms: number[][][];
+}
+
+export interface MarineGridInput {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  nx: number;
+  ny: number;
+  crs?: string;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
