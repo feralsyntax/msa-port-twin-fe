@@ -1,10 +1,10 @@
 import type {
   MarinePrediction as ApiMarinePrediction,
-  MarinePredictionStatusEnum,
+  SimulationRunStatusEnum,
 } from '../../../../api/models';
 
 export type MarinePrediction = ApiMarinePrediction;
 
-export type PredictionStatus = MarinePredictionStatusEnum;
+export type PredictionStatus = SimulationRunStatusEnum;
 
 export type PredictionFilter = 'all' | PredictionStatus;
