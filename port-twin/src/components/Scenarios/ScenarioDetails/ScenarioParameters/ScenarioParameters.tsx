@@ -161,8 +161,8 @@ const ScenarioParameters = ({
           <p>Not specified</p>
         ) : (
           <ul>
-            {pilotingSpeedSchedule.map((period, index) => (
-              <li key={`${period.start_hour}-${period.end_hour}-${index}`}>
+            {pilotingSpeedSchedule.map((period) => (
+              <li key={`${period.start_hour}-${period.end_hour}`}>
                 <span>
                   Hour {formatNumber(period.start_hour)}–{formatNumber(period.end_hour)}
                 </span>
