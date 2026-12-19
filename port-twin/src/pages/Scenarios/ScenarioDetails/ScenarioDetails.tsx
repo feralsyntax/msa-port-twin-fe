@@ -86,7 +86,9 @@ const ScenarioDetailsPage = () => {
     );
   }
 
-  const parameters = scenario.parameters as ScenarioParametersWithNullableBerths;
+  const parameters = (
+    scenario.parameters && typeof scenario.parameters === 'object' ? scenario.parameters : {}
+  ) as ScenarioParametersWithNullableBerths;
 
   const scenarioSimulations: ScenarioSimulation[] = simulations.map((simulation) => ({
     id: simulation.id,
@@ -158,6 +160,10 @@ const ScenarioDetailsPage = () => {
               simulationHours={parameters.simulation_hours}
               expectedArrivals={parameters.expected_vessel_arrivals}
               availableBerths={parameters.available_berths}
+              marinePredictionId={parameters.marine_prediction_id}
+              arrivalSource={parameters.arrival_source}
+              randomSeed={parameters.random_seed}
+              pilotingSpeedSchedule={parameters.nominal_piloting_speed_schedule}
               createdAt={scenario.created_at}
               updatedAt={scenario.updated_at}
             />

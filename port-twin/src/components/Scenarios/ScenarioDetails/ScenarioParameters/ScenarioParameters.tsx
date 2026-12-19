@@ -1,3 +1,10 @@
+import { Link } from 'react-router-dom';
+
+import type { ArrivalSourceEnum, NominalPilotingSpeedPeriod } from '../../../../api/models';
+import { useGetMarinePredictionDetails } from '../../../../hooks/predictions/useGetMarinePredictionDetails';
+import { parseApiError } from '../../../../utils/apiError';
+import { routes } from '../../../../utils/routes';
+
 import './ScenarioParameters.scss';
 
 interface ScenarioParametersProps {
@@ -6,6 +13,10 @@ interface ScenarioParametersProps {
   simulationHours: number;
   expectedArrivals?: number;
   availableBerths?: number | null;
+  marinePredictionId?: string;
+  arrivalSource?: ArrivalSourceEnum;
+  randomSeed?: number;
+  pilotingSpeedSchedule?: NominalPilotingSpeedPeriod[];
   createdAt: string;
   updatedAt: string;
 }
@@ -28,15 +39,39 @@ const formatDate = (value: string): string => {
   }).format(date);
 };
 
+const formatNumber = (value: number): string =>
+  Number.isInteger(value) ? String(value) : value.toFixed(2);
+
+const getArrivalSourceLabel = (source?: ArrivalSourceEnum): string => {
+  switch (source) {
+    case 'fixed':
+      return 'Fixed';
+    case 'ais':
+      return 'AIS';
+    case 'stochastic':
+      return 'Stochastic';
+    default:
+      return 'Not specified';
+  }
+};
+
 const ScenarioParameters = ({
   arrivalInterval,
   averageServiceTime,
   simulationHours,
   expectedArrivals,
   availableBerths,
+  marinePredictionId,
+  arrivalSource,
+  randomSeed,
+  pilotingSpeedSchedule,
   createdAt,
   updatedAt,
 }: ScenarioParametersProps) => {
+  const predictionQuery = useGetMarinePredictionDetails(marinePredictionId);
+
+  const predictionError = predictionQuery.isError ? parseApiError(predictionQuery.error) : null;
+
   const parameters = [
     {
       label: 'Arrival Interval',
@@ -61,7 +96,35 @@ const ScenarioParameters = ({
           ? 'Not specified'
           : `${availableBerths} ${availableBerths === 1 ? 'berth' : 'berths'}`,
     },
+    {
+      label: 'Arrival Source',
+      value: getArrivalSourceLabel(arrivalSource),
+    },
+    ...(arrivalSource === 'stochastic'
+      ? [
+          {
+            label: 'Random Seed',
+            value: randomSeed == null ? 'Not specified' : String(randomSeed),
+          },
+        ]
+      : []),
   ];
+
+  const predictionContent = !marinePredictionId ? (
+    'None'
+  ) : predictionQuery.isPending ? (
+    'Loading prediction...'
+  ) : predictionQuery.data ? (
+    <Link to={routes.predictionDetails(marinePredictionId)}>
+      {predictionQuery.data.model_version} · {formatDate(predictionQuery.data.created_at)}
+    </Link>
+  ) : predictionError?.status === 404 ? (
+    `Linked prediction no longer exists (${marinePredictionId})`
+  ) : (
+    <Link to={routes.predictionDetails(marinePredictionId)}>
+      Prediction details unavailable · Retry
+    </Link>
+  );
 
   return (
     <section className="scenario-parameters">
@@ -80,7 +143,35 @@ const ScenarioParameters = ({
             <dd>{parameter.value}</dd>
           </div>
         ))}
+
+        <div className="scenario-parameters__row">
+          <dt>
+            <span aria-hidden="true" />
+            Marine Prediction
+          </dt>
+
+          <dd>{predictionContent}</dd>
+        </div>
       </dl>
+
+      <div className="scenario-parameters__schedule">
+        <h3>Piloting Speed Schedule</h3>
+
+        {!pilotingSpeedSchedule?.length ? (
+          <p>Not specified</p>
+        ) : (
+          <ul>
+            {pilotingSpeedSchedule.map((period) => (
+              <li key={`${period.start_hour}-${period.end_hour}`}>
+                <span>
+                  Hour {formatNumber(period.start_hour)}–{formatNumber(period.end_hour)}
+                </span>
+                <strong>{formatNumber(period.speed_knots)} knots</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <footer className="scenario-parameters__metadata">
         <div className="scenario-parameters__dates">
