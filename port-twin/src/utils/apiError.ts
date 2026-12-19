@@ -178,6 +178,7 @@ function firstMessage(value: unknown): string | undefined {
  *
  * Nested objects are flattened to react-hook-form paths (e.g. parameters.simulation_hours).
  */
+
 export function getFieldErrors(error: unknown): FieldErrorMap {
   if (!axios.isAxiosError(error)) return {};
 
@@ -199,29 +200,59 @@ export function getFieldErrors(error: unknown): FieldErrorMap {
       }
 
       const path = prefix ? `${prefix}.${key}` : key;
-      const msg = firstMessage(value);
 
-      if (msg) {
-        out[path] = msg;
+      if (Array.isArray(value)) {
+        if (value.length === 0) continue;
+
+        const containsObjects = value.some((item) => item !== null && typeof item === 'object');
+
+        if (!containsObjects) {
+          const message = firstMessage(value);
+          if (message) out[path] = message;
+          continue;
+        }
+
+        value.forEach((item, index) => {
+          if (item && typeof item === 'object' && !Array.isArray(item)) {
+            assignFrom(item as Record<string, unknown>, `${path}.${index}`);
+          } else {
+            const message = firstMessage(item);
+            if (message) out[`${path}.${index}`] = message;
+          }
+        });
+
         continue;
       }
 
-      // Nested field errors: { parameters: { simulation_hours: ["…"] } }
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const message = firstMessage(value);
+
+      if (message) {
+        out[path] = message;
+        continue;
+      }
+
+      if (value && typeof value === 'object') {
         assignFrom(value as Record<string, unknown>, path);
       }
     }
   };
 
   const envelope = data.error;
+
   if (envelope && typeof envelope === 'object') {
     const details = (envelope as { details?: unknown }).details;
+
     if (details && typeof details === 'object' && !Array.isArray(details)) {
-      const d = details as Record<string, unknown>;
-      if (d.fields && typeof d.fields === 'object' && !Array.isArray(d.fields)) {
-        assignFrom(d.fields as Record<string, unknown>);
+      const detailObject = details as Record<string, unknown>;
+
+      if (
+        detailObject.fields &&
+        typeof detailObject.fields === 'object' &&
+        !Array.isArray(detailObject.fields)
+      ) {
+        assignFrom(detailObject.fields as Record<string, unknown>);
       } else {
-        assignFrom(d);
+        assignFrom(detailObject);
       }
     }
   }
@@ -235,6 +266,7 @@ export function getFieldErrors(error: unknown): FieldErrorMap {
         ? (envelope as { details?: { non_field_errors?: unknown } }).details?.non_field_errors
         : undefined,
     );
+
   if (nonField) out.non_field_errors = nonField;
 
   return out;
