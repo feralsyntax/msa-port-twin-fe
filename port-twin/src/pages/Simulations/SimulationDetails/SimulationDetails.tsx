@@ -4,15 +4,18 @@ import TopBar from '../../../components/Common/TopBar/TopBar';
 import SimulatedDataBanner from '../../../components/Simulations/SimulationDetails/SimulatedDataBanner/SimulatedDataBanner';
 import SimulationIdentityHeader from '../../../components/Simulations/SimulationDetails/SimulationIdentityHeader/SimulationIdentityHeader';
 import SimulationMetricCards from '../../../components/Simulations/SimulationDetails/SimulationMetricCards/SimulationMetricCards';
+import ScheduleComparison from '../../../components/Simulations/SimulationDetails/ScheduleComparison/ScheduleComparison';
 import BerthSchedule from '../../../components/Simulations/SimulationDetails/BerthSchedule/BerthSchedule';
 import VesselQueueImpact from '../../../components/Simulations/SimulationDetails/VesselQueueImpact/VesselQueueImpact';
 import SimulationDetailsFooter from '../../../components/Simulations/SimulationDetails/SimulationDetailsFooter/SimulationDetailsFooter';
 import ServerErrors from '../../../components/errors/ServerErrors';
 import { parseApiError } from '../../../utils/apiError';
 
-import './SimulationDetails.scss';
 import useGetSimulationDetails from '../../../hooks/simulations/useGetSimulationDetails';
+import { useGetAllVessels } from '../../../hooks/vessels/useGetAllVessels';
 import { routes } from '../../../utils/routes';
+
+import './SimulationDetails.scss';
 
 const SimulationDetailsPage = () => {
   const { simulationId } = useParams<{ simulationId: string }>();
@@ -26,6 +29,9 @@ const SimulationDetailsPage = () => {
     isFetching,
     refetch,
   } = useGetSimulationDetails(id);
+
+  const { data: vessels = [] } = useGetAllVessels(Boolean(id));
+
   const parsedError = isError ? parseApiError(error) : null;
 
   if (!id) {
@@ -86,6 +92,7 @@ const SimulationDetailsPage = () => {
           </button>
         }
       />
+
       <SimulatedDataBanner value={simulation} />
 
       <div className="sim-details-page__content">
@@ -93,7 +100,17 @@ const SimulationDetailsPage = () => {
 
         <SimulationMetricCards
           summary={simulation.summary}
+          baselineSummary={simulation.baseline_summary}
           queueTimeline={simulation.queue_timeline}
+        />
+
+        <ScheduleComparison
+          baselineSummary={simulation.baseline_summary}
+          baselineVesselResults={simulation.baseline_vessel_results}
+          policyComparison={simulation.policy_comparison}
+          optimisedSummary={simulation.summary}
+          optimisedVesselResults={simulation.vessel_results}
+          vessels={vessels}
         />
 
         <BerthSchedule vesselResults={simulation.vessel_results} />
