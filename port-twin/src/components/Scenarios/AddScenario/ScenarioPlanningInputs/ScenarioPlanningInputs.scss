@@ -1,0 +1,193 @@
+.scenario-planning {
+  padding: 1.5rem;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface-color, #fff);
+}
+
+.scenario-planning__header,
+.scenario-planning__title,
+.scenario-planning__schedule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.scenario-planning__title {
+  justify-content: flex-start;
+}
+
+.scenario-planning__title h2,
+.scenario-planning__schedule-header h3 {
+  margin: 0;
+}
+
+.scenario-planning__section-number {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.scenario-planning__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.scenario-planning__field,
+.scenario-planning__schedule-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.scenario-planning__field label,
+.scenario-planning__schedule-field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.scenario-planning__field input,
+.scenario-planning__field select,
+.scenario-planning__schedule-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: 6px;
+  background: var(--input-background, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.scenario-planning__select-wrapper {
+  position: relative;
+}
+
+.scenario-planning__select-wrapper select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.65rem 2.25rem 0.65rem 0.75rem;
+  appearance: none;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: 6px;
+  background: var(--input-background, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.scenario-planning__select-wrapper > span {
+  position: absolute;
+  top: 50%;
+  right: 0.65rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.scenario-planning__field small,
+.scenario-planning__schedule-hint {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.scenario-planning__field .form-error,
+.scenario-planning__schedule-field .form-error,
+.scenario-planning .form-error {
+  color: var(--error-color, #dc2626);
+}
+
+.scenario-planning__schedule {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+
+.scenario-planning__schedule-header {
+  align-items: flex-start;
+}
+
+.scenario-planning__schedule-header p {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted, #6b7280);
+  font-size: 0.875rem;
+}
+
+.scenario-planning__add-button,
+.scenario-planning__remove-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.scenario-planning__add-button {
+  min-height: 38px;
+  padding: 0.4rem 0.75rem;
+  white-space: nowrap;
+}
+
+.scenario-planning__remove-button {
+  width: 40px;
+  height: 40px;
+  align-self: flex-end;
+  color: var(--error-color, #dc2626);
+}
+
+.scenario-planning__schedule-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.scenario-planning__schedule-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 40px;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+}
+
+.scenario-planning__empty {
+  margin: 1.25rem 0 0;
+  padding: 1rem;
+  border: 1px dashed var(--border-color, #d1d5db);
+  border-radius: 8px;
+  color: var(--text-muted, #6b7280);
+  font-size: 0.875rem;
+}
+
+.scenario-planning__schedule-hint {
+  display: block;
+  margin-top: 1rem;
+}
+
+@media (max-width: 700px) {
+  .scenario-planning__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .scenario-planning__schedule-header {
+    flex-direction: column;
+  }
+
+  .scenario-planning__schedule-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scenario-planning__remove-button {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
