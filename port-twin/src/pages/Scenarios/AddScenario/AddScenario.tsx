@@ -109,16 +109,24 @@ const AddScenarioPage = () => {
       )
       .sort((a, b) => a.start_hour - b.start_hour);
 
-    for (let index = 1; index < orderedPeriods.length; index += 1) {
-      const previous = orderedPeriods[index - 1];
+    for (let index = 0; index < orderedPeriods.length; index += 1) {
       const current = orderedPeriods[index];
 
-      if (current.start_hour < previous.end_hour) {
-        setError(`parameters.nominal_piloting_speed_schedule.${current.index}.start_hour` as Path<ScenarioCreateUpdateRequest>, {
-          type: 'validate',
-          message: 'This period overlaps an earlier speed period.',
-        });
-        isValid = false;
+      for (let previousIndex = 0; previousIndex < index; previousIndex += 1) {
+        const previous = orderedPeriods[previousIndex];
+
+        if (current.start_hour < previous.end_hour) {
+          setError(
+            `parameters.nominal_piloting_speed_schedule.${current.index}.start_hour` as Path<ScenarioCreateUpdateRequest>,
+            {
+              type: 'validate',
+              message: 'This period overlaps an earlier speed period.',
+            },
+          );
+
+          isValid = false;
+          break;
+        }
       }
     }
 
