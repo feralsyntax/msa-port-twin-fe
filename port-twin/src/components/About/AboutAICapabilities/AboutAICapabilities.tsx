@@ -12,10 +12,10 @@ const AboutAICapabilities = () => {
       <h2 className="about-ai-capabilities__title">The FNO Model</h2>
 
       <p className="about-ai-capabilities__description">
-        The primary AI component is a Fourier Neural Operator (FNO) trained on 2D shallow-water
-        equations. It estimates water-flow patterns and current directions based on supported
-        environmental inputs, evaluating continuous physical vectors at orders-of- magnitude reduced
-        latency compared to classical Navier-Stokes solvers.
+        The marine AI component uses a Fourier Neural Operator (FNO) trained on synthetic
+        shallow-water simulation data. It estimates water levels and horizontal ocean-current
+        components from supported environmental inputs. Its predictions are model estimates, not
+        direct measurements or verified observations.
       </p>
 
       <div
@@ -39,20 +39,27 @@ const AboutAICapabilities = () => {
           </svg>
 
           <h3 id="about-ai-limitations-title" className="about-ai-capabilities__disclosure-title">
-            Model Limitations
+            Model Scope &amp; Limitations
           </h3>
         </div>
 
         <ul className="about-ai-capabilities__limitations">
-          <li>The initial model focuses on water levels and current patterns.</li>
-          <li>It does not predict seabed siltation or sediment transport.</li>
           <li>
-            Predictions are limited to the conditions and inputs for which the model has been
-            tested.
+            The FNO estimates water levels and ocean currents only. It does not predict siltation,
+            sediment transport or seabed changes.
           </li>
           <li>
-            This application is not a replacement for live navigation systems or official port
-            operations.
+            The model was trained on synthetic shallow-water simulations, not on a comprehensive
+            dataset of real-world current observations.
+          </li>
+          <li>
+            Its applicability is restricted to the geographic domain, grid and environmental inputs
+            for which the model was developed.
+          </li>
+          <li>
+            The model has not been validated against real-world current observations. Its
+            predictions should therefore be treated as estimates rather than established operational
+            measurements.
           </li>
         </ul>
       </div>
