@@ -2,6 +2,7 @@ import TopBar from '../../components/Common/TopBar/TopBar';
 import AboutThesis from '../../components/About/AboutThesis/AboutThesis';
 import AboutDataSources from '../../components/About/AboutDataSources/AboutDataSources';
 import AboutAICapabilities from '../../components/About/AboutAICapabilities/AboutAICapabilities';
+import AboutLimitations from '../../components/About/AboutLimitations/AboutLimitations';
 import AboutSystemArchitecture from '../../components/About/AboutSystemArchitecture/AboutSystemArchitecture';
 
 import './About.scss';
@@ -16,6 +17,7 @@ export const AboutPage = () => {
           <AboutThesis />
           <AboutDataSources />
           <AboutAICapabilities />
+          <AboutLimitations />
           <AboutSystemArchitecture />
         </div>
       </main>

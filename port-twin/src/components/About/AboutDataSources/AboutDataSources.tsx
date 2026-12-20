@@ -2,39 +2,44 @@ import './AboutDataSources.scss';
 import ProvenanceBadge from '../../Common/ProvenanceBadge/ProvenanceBadge';
 
 interface DataSource {
-  source: 'observed' | 'external' | 'ai_prediction' | 'demo';
+  id: string;
+  source: 'external' | 'demo';
   title: string;
   description: string;
-  accent: string;
+  accent: 'historical' | 'simulated';
 }
 
 const dataSources: DataSource[] = [
   {
-    source: 'observed',
-    title: 'AIS & Vessel Telemetry',
-    description:
-      'Vessel positions, speeds, and headings. Real-time transponder bursts captured through Class A shipboard units and coastal receivers.',
-    accent: 'measured',
-  },
-  {
+    id: 'ais',
     source: 'external',
-    title: 'Port Operations',
+    title: 'AIS & Vessel Positions',
     description:
-      'Berth limits, channel geometry, and past vessel calls. Calibrated against historical operational manifests and dwell recordings.',
+      'Historical and replayed Automatic Identification System (AIS) records provide vessel position, speed and heading information. These records are not necessarily live shipborne telemetry.',
     accent: 'historical',
   },
   {
+    id: 'port',
     source: 'external',
-    title: 'Environmental Inputs',
+    title: 'Port & Bathymetric Data',
     description:
-      'Weather, wind, tide, and oceanographic datasets. Gridded meteorological feeds combined with local bathymetric sounding points.',
+      'Port geography, channel configuration and bathymetric inputs support spatial analysis and operational scenarios. GEBCO provides bathymetric data. These inputs are not evidence of calibration against Kenya Ports Authority operational manifests.',
     accent: 'historical',
   },
   {
+    id: 'marine',
+    source: 'external',
+    title: 'Marine Environmental Data',
+    description:
+      'External environmental datasets include Copernicus Marine products, ERA5 atmospheric reanalysis, and Sentinel-3 satellite-derived products. These sources contain observations, derived products and model estimates; they should not all be interpreted as direct local measurements.',
+    accent: 'historical',
+  },
+  {
+    id: 'training',
     source: 'demo',
-    title: 'Simulated Inputs',
+    title: 'Training & Demonstration Data',
     description:
-      'Controlled scenarios used where live data is unavailable. Heuristic vessel displacement models for outage periods and forward planning.',
+      'Synthetic shallow-water simulation data is used for marine FNO training. Seeded demonstration records and simulated vessel scenarios support application demonstrations and testing; they do not represent verified operational activity.',
     accent: 'simulated',
   },
 ];
@@ -60,13 +65,13 @@ const AboutDataSources = () => {
           <h2 className="about-data-sources__title">Data Sources</h2>
         </div>
 
-        <span className="about-data-sources__subtitle">TELEMETRY &amp; INGESTION PIPELINES</span>
+        <span className="about-data-sources__subtitle">DATA ORIGINS &amp; PROVENANCE</span>
       </div>
 
       <div className="about-data-sources__grid">
         {dataSources.map((source) => (
           <article
-            key={source.source}
+            key={source.id}
             className={`about-data-sources__card about-data-sources__card--${source.accent}`}
           >
             <div className="about-data-sources__card-header">

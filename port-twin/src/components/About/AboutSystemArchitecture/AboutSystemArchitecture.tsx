@@ -3,9 +3,8 @@ import './AboutSystemArchitecture.scss';
 const technologies = [
   'React + TypeScript',
   'Django + DRF',
-  'Huawei Cloud ModelArts',
   'PostgreSQL + PostGIS',
-  'MapLibre GL',
+  'React Leaflet',
 ];
 
 const AboutSystemArchitecture = () => {
