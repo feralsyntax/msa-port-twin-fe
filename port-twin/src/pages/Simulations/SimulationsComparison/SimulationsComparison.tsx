@@ -13,6 +13,8 @@ import type { SimulationVarianceRow } from '../../../components/Simulations/Simu
 
 import useGetSimulationComparison from '../../../hooks/simulations/useGetSimulationComparison';
 import { routes } from '../../../utils/routes';
+import useGetSimulationDetails from '../../../hooks/simulations/useGetSimulationDetails';
+import { guardPilotingSpeedSchedule } from '../../../utils/apiDataGuards';
 
 const formatNumber = (value: number, decimals = 0) => {
   return Number(value).toFixed(decimals);
@@ -31,6 +33,24 @@ const getDirection = (value: number): ComparisonMetricCardProps['direction'] => 
   return 'neutral';
 };
 
+const getPredictionId = (value: unknown): string | null => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null;
+  }
+
+  const id = (value as Record<string, unknown>).prediction_id;
+  return typeof id === 'string' ? id : null;
+};
+
+const compareSpeedSchedules = (a: unknown, b: unknown): boolean | null => {
+  const scheduleA = guardPilotingSpeedSchedule(a);
+  const scheduleB = guardPilotingSpeedSchedule(b);
+
+  if (!scheduleA.recognised || !scheduleB.recognised) return null;
+
+  return JSON.stringify(scheduleA.value.periods) === JSON.stringify(scheduleB.value.periods);
+};
+
 const SimulationsComparisonPage = () => {
   const [searchParams] = useSearchParams();
 
@@ -39,10 +59,20 @@ const SimulationsComparisonPage = () => {
 
   const { data: comparison, isPending, isError } = useGetSimulationComparison(runAId, runBId);
 
+  const { data: runADetails } = useGetSimulationDetails(runAId);
+  const { data: runBDetails } = useGetSimulationDetails(runBId);
+
   const hasMissingIds = !runAId || !runBId;
   const hasIdenticalIds = Boolean(runAId && runBId && runAId === runBId);
 
   const renderComparison = () => {
+    const predictionA = getPredictionId(runADetails?.marine_conditions);
+    const predictionB = getPredictionId(runBDetails?.marine_conditions);
+
+    const speedSchedulesEqual = compareSpeedSchedules(
+      runADetails?.nominal_piloting_speed_schedule,
+      runBDetails?.nominal_piloting_speed_schedule,
+    );
     if (hasMissingIds || hasIdenticalIds) {
       return (
         <div className="simulations-comparison-page__state">
@@ -203,6 +233,34 @@ const SimulationsComparisonPage = () => {
           {comparisonMetrics.map((metric) => (
             <ComparisonMetricCard key={metric.label} {...metric} />
           ))}
+        </section>
+
+        <section className="simulations-comparison-page__assumptions">
+          <h3>Configuration Differences</h3>
+
+          <div>
+            <span>Marine prediction</span>
+            <strong>
+              {!runADetails || !runBDetails
+                ? 'Loading run details'
+                : predictionA && predictionB
+                  ? predictionA === predictionB
+                    ? 'Same prediction'
+                    : 'Different predictions'
+                  : 'Not available for comparison'}
+            </strong>
+          </div>
+
+          <div>
+            <span>Nominal piloting speed schedule</span>
+            <strong>
+              {speedSchedulesEqual === null
+                ? 'Not available for comparison'
+                : speedSchedulesEqual
+                  ? 'Same assumptions'
+                  : 'Different assumptions'}
+            </strong>
+          </div>
         </section>
 
         {/* Detailed Variance Matrix */}

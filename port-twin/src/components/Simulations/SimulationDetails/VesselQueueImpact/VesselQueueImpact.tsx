@@ -10,6 +10,8 @@ interface VesselSimulationResult {
   waiting_hours: number | null;
   status: string;
   reason?: string | null;
+  allocated_cranes?: number;
+  allocated_crane_ids?: number[];
 }
 
 interface VesselQueueImpactProps {
@@ -61,6 +63,7 @@ const VesselQueueImpact = ({ vesselResults }: VesselQueueImpactProps) => {
               <th scope="col">ARRIVAL</th>
               <th scope="col">ASSIGNED BERTH</th>
               <th scope="col">WAIT TIME</th>
+              <th scope="col">CRANES</th>
               <th scope="col">STATUS</th>
             </tr>
           </thead>
@@ -84,6 +87,12 @@ const VesselQueueImpact = ({ vesselResults }: VesselQueueImpactProps) => {
                   </td>
 
                   <td className="queue-impact__opt">{formatWaitingTime(vessel.waiting_hours)}</td>
+
+                  <td className="queue-impact__mono">
+                    {typeof vessel.allocated_cranes === 'number'
+                      ? `${vessel.allocated_cranes} assigned`
+                      : '—'}
+                  </td>
 
                   <td>
                     <span

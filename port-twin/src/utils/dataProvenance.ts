@@ -1,4 +1,5 @@
-export type DataProvenance = 'measured' | 'historical' | 'ai-estimate' | 'simulated';
+export type DataProvenance = 'measured' | 'historical' | 'ai-estimate' | 'simulated' | 'assumed';
+
 export type ProvenanceContext = 'prediction' | 'simulation';
 
 const sourceProvenance: Record<string, DataProvenance> = {
@@ -20,10 +21,14 @@ const sourceProvenance: Record<string, DataProvenance> = {
   simulated: 'simulated',
   simulation: 'simulated',
   synthetic: 'simulated',
+  assumed: 'assumed',
+  assumption: 'assumed',
+  nominal: 'assumed',
 };
 
 const readSource = (value: unknown): DataProvenance | null => {
   if (typeof value !== 'string') return null;
+
   return (
     sourceProvenance[
       value
@@ -51,10 +56,13 @@ export const getDataProvenance = (
   ) {
     return 'simulated';
   }
+
   if (value.is_replay === true || value.replayed === true) return 'historical';
 
   const explicitProvenance = readSource(value.provenance);
+
   if (explicitProvenance === 'simulated') return explicitProvenance;
+  if (explicitProvenance === 'assumed') return explicitProvenance;
   if (context === 'simulation') return 'simulated';
   if (explicitProvenance) return explicitProvenance;
 

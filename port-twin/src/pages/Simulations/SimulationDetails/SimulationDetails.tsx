@@ -14,6 +14,8 @@ import { parseApiError } from '../../../utils/apiError';
 import useGetSimulationDetails from '../../../hooks/simulations/useGetSimulationDetails';
 import { useGetAllVessels } from '../../../hooks/vessels/useGetAllVessels';
 import { routes } from '../../../utils/routes';
+import SimulationAssumptions from '../../../components/Simulations/SimulationDetails/SimulationAssumptions/SimulationAssumptions';
+import CraneSchedule from '../../../components/Simulations/SimulationDetails/CraneSchedule/CraneSchedule';
 
 import './SimulationDetails.scss';
 
@@ -103,6 +105,13 @@ const SimulationDetailsPage = () => {
           baselineSummary={simulation.baseline_summary}
           queueTimeline={simulation.queue_timeline}
         />
+
+        <SimulationAssumptions
+          marineConditions={simulation.marine_conditions}
+          speedSchedule={simulation.nominal_piloting_speed_schedule}
+        />
+
+        <CraneSchedule value={simulation.crane_schedule} />
 
         <ScheduleComparison
           baselineSummary={simulation.baseline_summary}
