@@ -1,0 +1,149 @@
+.simulation-assumptions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__header {
+    h3 {
+      margin: 0;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 500;
+      color: #e6f0f5;
+    }
+
+    p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #9cb0c2;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  &__section {
+    min-width: 0;
+    padding: 20px;
+    background: #0c1c2a;
+    border: 1px solid #1e2e3f;
+    border-radius: 4px;
+  }
+
+  &__section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+
+    h4 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: #e6f0f5;
+    }
+  }
+
+  &__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+
+    div {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    span {
+      font-size: 11px;
+      color: #5f7688;
+    }
+
+    strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #e6f0f5;
+    }
+  }
+
+  &__description,
+  &__muted,
+  &__disclaimer {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #9cb0c2;
+  }
+
+  &__description {
+    margin: 14px 0;
+  }
+
+  &__muted {
+    margin: 0;
+  }
+
+  &__disclaimer {
+    margin: 14px 0 0;
+    color: #d6b56d;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #00d2c8;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    .material-symbols-outlined {
+      font-size: 15px;
+    }
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th,
+    td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #1e2e3f;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5f7688;
+    }
+
+    td {
+      font-family: 'JetBrains Mono', monospace;
+      color: #e6f0f5;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .simulation-assumptions__grid {
+    grid-template-columns: 1fr;
+  }
+}
