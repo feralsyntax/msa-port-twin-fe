@@ -171,3 +171,153 @@ export const guardRecord = (value: unknown): GuardedData<Record<string, unknown>
   if (!isObject(value)) return { recognised: false, reason: 'unrecognised-format' };
   return { recognised: true, value };
 };
+
+export interface PilotingSpeedPeriod {
+  start_hour: number;
+  end_hour: number;
+  speed_knots: number;
+}
+
+export interface PilotingSpeedSchedule {
+  unit: string;
+  label?: string;
+  scope?: string;
+  description?: string;
+  periods: PilotingSpeedPeriod[];
+}
+
+export interface CraneAssignment {
+  berth_id: string;
+  crane_id: number;
+  vessel_id: string;
+  start_hour: number;
+  end_hour: number;
+}
+
+export interface CraneSchedule {
+  unit: string;
+  assignments: CraneAssignment[];
+}
+
+export interface MarineConditionSample {
+  timestamp?: string;
+  mean_water_level_m?: number;
+  min_water_level_m?: number;
+  max_water_level_m?: number;
+  mean_current_speed_ms?: number;
+  max_current_speed_ms?: number;
+}
+
+export interface MarineConditions {
+  prediction_id?: string;
+  model_version?: string;
+  contract_version?: string;
+  scope?: string;
+  description?: string;
+  samples: MarineConditionSample[];
+}
+
+export const guardPilotingSpeedSchedule = (value: unknown): GuardedData<PilotingSpeedSchedule> => {
+  if (!isObject(value) || !Array.isArray(value.periods)) {
+    return { recognised: false, reason: 'unrecognised-format' };
+  }
+
+  const periods = value.periods;
+
+  if (
+    !periods.every(
+      (period) =>
+        isObject(period) &&
+        isFiniteNumber(period.start_hour) &&
+        isFiniteNumber(period.end_hour) &&
+        period.end_hour > period.start_hour &&
+        isFiniteNumber(period.speed_knots) &&
+        period.speed_knots > 0,
+    )
+  ) {
+    return { recognised: false, reason: 'unrecognised-format' };
+  }
+
+  return {
+    recognised: true,
+    value: {
+      unit: typeof value.unit === 'string' ? value.unit : 'knots',
+      ...(typeof value.label === 'string' ? { label: value.label } : {}),
+      ...(typeof value.scope === 'string' ? { scope: value.scope } : {}),
+      ...(typeof value.description === 'string' ? { description: value.description } : {}),
+      periods: periods.map((period) => ({
+        start_hour: (period as Record<string, number>).start_hour,
+        end_hour: (period as Record<string, number>).end_hour,
+        speed_knots: (period as Record<string, number>).speed_knots,
+      })),
+    },
+  };
+};
+
+export const guardCraneSchedule = (value: unknown): GuardedData<CraneSchedule> => {
+  if (!isObject(value) || !Array.isArray(value.assignments)) {
+    return { recognised: false, reason: 'unrecognised-format' };
+  }
+
+  if (
+    !value.assignments.every(
+      (assignment) =>
+        isObject(assignment) &&
+        typeof assignment.berth_id === 'string' &&
+        typeof assignment.vessel_id === 'string' &&
+        isFiniteNumber(assignment.crane_id) &&
+        isFiniteNumber(assignment.start_hour) &&
+        isFiniteNumber(assignment.end_hour) &&
+        assignment.end_hour > assignment.start_hour,
+    )
+  ) {
+    return { recognised: false, reason: 'unrecognised-format' };
+  }
+
+  return {
+    recognised: true,
+    value: {
+      unit: typeof value.unit === 'string' ? value.unit : 'simulation_hours',
+      assignments: value.assignments.map((item) => ({
+        berth_id: (item as Record<string, unknown>).berth_id as string,
+        vessel_id: (item as Record<string, unknown>).vessel_id as string,
+        crane_id: (item as Record<string, unknown>).crane_id as number,
+        start_hour: (item as Record<string, unknown>).start_hour as number,
+        end_hour: (item as Record<string, unknown>).end_hour as number,
+      })),
+    },
+  };
+};
+
+export const guardMarineConditions = (value: unknown): GuardedData<MarineConditions> => {
+  if (!isObject(value) || !Array.isArray(value.samples)) {
+    return { recognised: false, reason: 'unrecognised-format' };
+  }
+
+  const validSamples = value.samples.every(
+    (sample) =>
+      isObject(sample) &&
+      Object.entries(sample).every(
+        ([key, item]) => key === 'timestamp' || item === undefined || isFiniteNumber(item),
+      ) &&
+      (sample.timestamp === undefined || typeof sample.timestamp === 'string'),
+  );
+
+  if (!validSamples) {
+    return { recognised: false, reason: 'unrecognised-format' };
+  }
+
+  return {
+    recognised: true,
+    value: {
+      ...(typeof value.prediction_id === 'string' ? { prediction_id: value.prediction_id } : {}),
+      ...(typeof value.model_version === 'string' ? { model_version: value.model_version } : {}),
+      ...(typeof value.contract_version === 'string'
+        ? { contract_version: value.contract_version }
+        : {}),
+      ...(typeof value.scope === 'string' ? { scope: value.scope } : {}),
+      ...(typeof value.description === 'string' ? { description: value.description } : {}),
+      samples: value.samples.map((sample) => sample as MarineConditionSample),
+    },
+  };
+};
