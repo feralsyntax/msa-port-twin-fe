@@ -8,6 +8,10 @@ interface ProvenanceBadgeProps {
 }
 
 const provenanceLabels = {
+  assumed: {
+    label: 'Assumed',
+    description: 'A configured planning assumption, not an observed or AI-predicted value.',
+  },
   measured: {
     label: 'Measured',
     description: 'Directly observed data from an instrument or telemetry feed.',
