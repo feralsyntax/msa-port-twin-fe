@@ -75,6 +75,39 @@
       }
     }
   }
+
+  &__assumptions {
+    padding: 20px;
+    background: #0c1c2a;
+    border: 1px solid #1e2e3f;
+    border-radius: 4px;
+
+    h3 {
+      margin: 0 0 16px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 500;
+      color: #e6f0f5;
+    }
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      border-top: 1px solid #1e2e3f;
+      font-size: 13px;
+    }
+
+    span {
+      color: #9cb0c2;
+    }
+
+    strong {
+      color: #00d2c8;
+      text-align: right;
+    }
+  }
 }
 
 @media (max-width: 1100px) {
