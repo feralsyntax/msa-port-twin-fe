@@ -43,8 +43,8 @@ const SimulationAssumptions = ({ marineConditions, speedSchedule }: SimulationAs
                   <strong>{marine.value.contract_version ?? 'Not available'}</strong>
                 </div>
                 <div>
-                  <span>Samples</span>
-                  <strong>{marine.value.samples.length}</strong>
+                  <span>Hourly records</span>
+                  <strong>{marine.value.hourly_conditions.length}</strong>
                 </div>
               </div>
 
