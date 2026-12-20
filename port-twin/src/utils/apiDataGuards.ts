@@ -200,12 +200,14 @@ export interface CraneSchedule {
 }
 
 export interface MarineConditionSample {
-  timestamp?: string;
-  mean_water_level_m?: number;
-  min_water_level_m?: number;
-  max_water_level_m?: number;
-  mean_current_speed_ms?: number;
-  max_current_speed_ms?: number;
+  step: number;
+  start_time: string;
+  end_time: string;
+  mean_water_level_m: number;
+  minimum_water_level_m: number;
+  maximum_water_level_m: number;
+  mean_current_speed_ms: number;
+  maximum_current_speed_ms: number;
 }
 
 export interface MarineConditions {
@@ -214,7 +216,7 @@ export interface MarineConditions {
   contract_version?: string;
   scope?: string;
   description?: string;
-  samples: MarineConditionSample[];
+  hourly_conditions: MarineConditionSample[];
 }
 
 export const guardPilotingSpeedSchedule = (value: unknown): GuardedData<PilotingSpeedSchedule> => {
@@ -290,17 +292,21 @@ export const guardCraneSchedule = (value: unknown): GuardedData<CraneSchedule> =
 };
 
 export const guardMarineConditions = (value: unknown): GuardedData<MarineConditions> => {
-  if (!isObject(value) || !Array.isArray(value.samples)) {
+  if (!isObject(value) || !Array.isArray(value.hourly_conditions)) {
     return { recognised: false, reason: 'unrecognised-format' };
   }
 
-  const validSamples = value.samples.every(
+  const validSamples = value.hourly_conditions.every(
     (sample) =>
       isObject(sample) &&
-      Object.entries(sample).every(
-        ([key, item]) => key === 'timestamp' || item === undefined || isFiniteNumber(item),
-      ) &&
-      (sample.timestamp === undefined || typeof sample.timestamp === 'string'),
+      isFiniteNumber(sample.step) &&
+      typeof sample.start_time === 'string' &&
+      typeof sample.end_time === 'string' &&
+      isFiniteNumber(sample.mean_water_level_m) &&
+      isFiniteNumber(sample.minimum_water_level_m) &&
+      isFiniteNumber(sample.maximum_water_level_m) &&
+      isFiniteNumber(sample.mean_current_speed_ms) &&
+      isFiniteNumber(sample.maximum_current_speed_ms),
   );
 
   if (!validSamples) {
@@ -317,7 +323,7 @@ export const guardMarineConditions = (value: unknown): GuardedData<MarineConditi
         : {}),
       ...(typeof value.scope === 'string' ? { scope: value.scope } : {}),
       ...(typeof value.description === 'string' ? { description: value.description } : {}),
-      samples: value.samples.map((sample) => sample as MarineConditionSample),
+      hourly_conditions: value.hourly_conditions as MarineConditionSample[],
     },
   };
 };
